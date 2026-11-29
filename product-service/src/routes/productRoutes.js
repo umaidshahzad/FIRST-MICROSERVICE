@@ -6,12 +6,13 @@ const router = express.Router();
 // POST /api/products
 router.post('/', async (req, res) => {
   const { name, price, stock, category } = req.body;
+  const createdBy=req.headers["x-user-id"]|| "system"
 
   if (!name || price === undefined) {
     return res.status(400).json({ message: 'Name and price are required' });
   }
 
-  const product = await Product.create({ name, price, stock, category });
+  const product = await Product.create({ name, price, stock, category,createdBy });
   res.status(201).json(product);
 });
 
