@@ -6,6 +6,7 @@ const productSchema = new mongoose.Schema(
     price: { type: Number, required: true, min: 0 },
     stock: { type: Number, required: true, min: 0, default: 0 },
     category: { type: String, default: 'General' },
+    createdBy: { type: String, default: 'system' }, // User ID passed by API Gateway
   },
   { timestamps: true }
 );
