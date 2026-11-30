@@ -33,6 +33,38 @@ router.get("/:id",async(req,res)=>{
     res.status(200).json(found)
 })
 
+router.patch("/:id/deduct-stock",async(req,res)=>{
+  const {quantity}=req.body;
+  if (!quantity || quantity<1){
+    return res.status(400).json({message:"Quantity must be at least 1"})
+  }
+  const product=await Product.findOneAndUpdate(
+    {_id:req.params.id,stock:{$gte:quantity}},
+    {$inc:{stock:-quantity}},
+    {returnDocument:"after"}
+
+  )
+  if(!product){
+    const exist=Product.findById(req.params.id);
+    if(!exist){
+      return res.status(400).json({message:"Product does not exist"})
+    }
+    return res.status(400).json({
+      message: `Not enough stock. Only ${exist.stock} left.`,
+    });
+
+  }
+
+  res.status(200).json(
+    {
+      productId: product._id,
+    name: product.name,
+    price: product.price,
+    remainingStock: product.stock
+    }
+  )
+})
+
 module.exports = router;
 
 
