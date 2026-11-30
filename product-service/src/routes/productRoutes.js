@@ -45,7 +45,7 @@ router.patch("/:id/deduct-stock",async(req,res)=>{
 
   )
   if(!product){
-    const exist=Product.findById(req.params.id);
+    const exist=await Product.findById(req.params.id);
     if(!exist){
       return res.status(400).json({message:"Product does not exist"})
     }
