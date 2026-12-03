@@ -1,70 +1,114 @@
 const express = require('express');
 const Product = require('../models/Product');
+const { getCache, setCache, deleteCache } = require('../config/redis');
 
 const router = express.Router();
 
-// POST /api/products
+const ALL_PRODUCTS_KEY = 'products:all';
+const productKey = (id) => `products:${id}`;
+
+// POST /api/products (Write -> Invalidate list cache)
 router.post('/', async (req, res) => {
   const { name, price, stock, category } = req.body;
-  const createdBy=req.headers["x-user-id"]|| "system"
+  const createdBy = req.headers['x-user-id'] || 'system';
 
   if (!name || price === undefined) {
     return res.status(400).json({ message: 'Name and price are required' });
   }
 
-  const product = await Product.create({ name, price, stock, category,createdBy });
+  const product = await Product.create({ name, price, stock, category, createdBy });
+
+  // Clear old catalog list so the new product appears immediately
+  await deleteCache(ALL_PRODUCTS_KEY);
+  console.log('[Cache INVALIDATED] Cleared products:all after creating product');
+
   res.status(201).json(product);
 });
 
-// GET /api/products
+// GET /api/products (Read -> Cache-Aside)
 router.get('/', async (req, res) => {
+  const start = Date.now();
+
+  // 1. Check Redis first
+  const cachedProducts = await getCache(ALL_PRODUCTS_KEY);
+  if (cachedProducts) {
+    console.log(`[Cache HIT]  GET /api/products (${Date.now() - start} ms)`);
+    res.set('X-Cache', 'HIT');
+    return res.json(cachedProducts);
+  }
+
+  // 2. Cache MISS -> Fetch from MongoDB Atlas
   const products = await Product.find().sort({ createdAt: -1 });
+
+  // 3. Save in Redis for 60 seconds
+  await setCache(ALL_PRODUCTS_KEY, products, 60);
+  console.log(`[Cache MISS] GET /api/products (${Date.now() - start} ms) -> Saved to Redis`);
+
+  res.set('X-Cache', 'MISS');
   res.json(products);
 });
 
-// GET /api/products/:id
-router.get("/:id",async(req,res)=>{
-    const found=await Product.findById(req.params.id)
-    if(!found){
-        return res.status(404).json({
-            message:"Product not found"
-        })
-    }
-    res.status(200).json(found)
-})
+// GET /api/products/:id (Read single product -> Cache-Aside)
+router.get('/:id', async (req, res) => {
+  const start = Date.now();
+  const key = productKey(req.params.id);
 
-router.patch("/:id/deduct-stock",async(req,res)=>{
-  const {quantity}=req.body;
-  if (!quantity || quantity<1){
-    return res.status(400).json({message:"Quantity must be at least 1"})
+  // 1. Check Redis first
+  const cachedProduct = await getCache(key);
+  if (cachedProduct) {
+    console.log(`[Cache HIT]  GET /api/products/${req.params.id} (${Date.now() - start} ms)`);
+    res.set('X-Cache', 'HIT');
+    return res.json(cachedProduct);
   }
-  const product=await Product.findOneAndUpdate(
-    {_id:req.params.id,stock:{$gte:quantity}},
-    {$inc:{stock:-quantity}},
-    {returnDocument:"after"}
 
-  )
-  if(!product){
-    const exist=await Product.findById(req.params.id);
-    if(!exist){
-      return res.status(400).json({message:"Product does not exist"})
+  // 2. Cache MISS -> Fetch from MongoDB Atlas
+  const product = await Product.findById(req.params.id);
+  if (!product) {
+    return res.status(404).json({ message: 'Product not found' });
+  }
+
+  // 3. Save in Redis for 60 seconds
+  await setCache(key, product, 60);
+  console.log(`[Cache MISS] GET /api/products/${req.params.id} (${Date.now() - start} ms)`);
+
+  res.set('X-Cache', 'MISS');
+  res.json(product);
+});
+
+// PATCH /api/products/:id/deduct-stock (Write -> Invalidate BOTH list & item cache)
+router.patch('/:id/deduct-stock', async (req, res) => {
+  const { quantity } = req.body;
+
+  if (!quantity || quantity < 1) {
+    return res.status(400).json({ message: 'Quantity must be at least 1' });
+  }
+
+  const product = await Product.findOneAndUpdate(
+    { _id: req.params.id, stock: { $gte: quantity } },
+    { $inc: { stock: -quantity } },
+    { returnDocument: 'after' }
+  );
+
+  if (!product) {
+    const exists = await Product.findById(req.params.id);
+    if (!exists) {
+      return res.status(404).json({ message: 'Product not found' });
     }
     return res.status(400).json({
-      message: `Not enough stock. Only ${exist.stock} left.`,
+      message: `Not enough stock. Only ${exists.stock} left.`,
     });
-
   }
 
-  res.status(200).json(
-    {
-      productId: product._id,
+  // CRITICAL: Clear both the full list AND this specific product's cache
+  await deleteCache(ALL_PRODUCTS_KEY, productKey(req.params.id));
+  console.log(`[Cache INVALIDATED] Cleared products:all & products:${req.params.id} after stock deduction`);
+
+  res.json({
+    productId: product._id,
     name: product.name,
     price: product.price,
-    remainingStock: product.stock
-    }
-  )
-})
+    remainingStock: product.stock,
+  });
+});
 
 module.exports = router;
-
-
