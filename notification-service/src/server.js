@@ -3,7 +3,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const Notification = require('./models/Notification');
-const { startNotificationWorker } = require('./worker');
+const { startNotificationWorker, dlqQueue } = require('./worker');
 
 const app = express();
 
@@ -19,6 +19,17 @@ app.get('/api/notifications', async (req, res) => {
   const userId = req.headers['x-user-id'];
   const notifications = await Notification.find({ userId }).sort({ createdAt: -1 });
   res.json(notifications);
+});
+// GET /api/notifications/dlq -> Inspect dead-lettered jobs in Postman
+app.get('/api/notifications/dlq', async (req, res) => {
+  const deadJobs = await dlqQueue.getJobs(['waiting', 'delayed', 'failed']);
+  res.json({
+    count: deadJobs.length,
+    jobs: deadJobs.map((job) => ({
+      dlqJobId: job.id,
+      ...job.data,
+    })),
+  });
 });
 
 const PORT = process.env.PORT || 4004;
