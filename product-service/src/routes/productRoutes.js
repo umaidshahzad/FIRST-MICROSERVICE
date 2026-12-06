@@ -77,6 +77,11 @@ router.get('/:id', async (req, res) => {
 
 // PATCH /api/products/:id/deduct-stock (Write -> Invalidate BOTH list & item cache)
 router.patch('/:id/deduct-stock', async (req, res) => {
+  const testDelay = Number(req.headers['x-test-delay']);
+  if (testDelay > 0) {
+    console.log(`[product-service] Simulating slow response (${testDelay}ms)...`);
+    await new Promise((resolve) => setTimeout(resolve, testDelay));
+  }
   const { quantity } = req.body;
 
   if (!quantity || quantity < 1) {
