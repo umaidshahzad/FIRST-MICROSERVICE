@@ -13,6 +13,11 @@ const orderSchema = new mongoose.Schema(
       enum: ['PENDING', 'CONFIRMED', 'CANCELLED'],
       default: 'CONFIRMED',
     },
+    idempotencyKey: {//use sparse when field is optional like idemptonency in this case 
+      type: String,
+      unique: true,
+      sparse: true,
+    },
   },
   { timestamps: true }
 );
