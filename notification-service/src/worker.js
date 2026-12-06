@@ -1,20 +1,37 @@
-const { Worker } = require('bullmq');
+const { Worker, Queue } = require('bullmq');
 const IORedis = require('ioredis');
 const Notification = require('./models/Notification');
 
+// Separate Redis connection for the Dead Letter Queue (DLQ)
+const dlqConnection = new IORedis(process.env.REDIS_URL, {
+  maxRetriesPerRequest: null,
+});
+
+const dlqQueue = new Queue('order-notifications-dlq', {
+  connection: dlqConnection,
+});
+
 function startNotificationWorker() {
-  const connection = new IORedis(process.env.REDIS_URL, {
+  const workerConnection = new IORedis(process.env.REDIS_URL, {
     maxRetriesPerRequest: null,
   });
 
   const worker = new Worker(
     'order-notifications',
     async (job) => {
-      const { orderId, userId, productName, quantity, totalPrice } = job.data;//fetch from queue which order service sent
-      console.log(`[notification-service] Picked up job #${job.id} for Order ${orderId}...`);
+      const { orderId, userId, productName, quantity, totalPrice } = job.data;
+      const attemptNum = job.attemptsMade + 1;
 
-      // Simulate slow Email / WhatsApp API taking 2 seconds
-      await new Promise((resolve) => setTimeout(resolve, 2000));
+      console.log(
+        `[notification-service] Processing job #${job.id} for Order ${orderId} (Attempt ${attemptNum}/${job.opts.attempts || 1})`
+      );
+
+      // Test trigger: simulate an Email/WhatsApp API crash for products named "FAIL..."
+      if (productName && productName.toUpperCase().includes('FAIL')) {
+        throw new Error('Simulated Email/WhatsApp API outage (503)');
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 1000));
 
       const text = `Order #${orderId} confirmed: ${quantity}x ${productName} (Total: Rs. ${totalPrice})`;
 
@@ -27,14 +44,30 @@ function startNotificationWorker() {
 
       console.log(`[notification-service] ALERT SENT -> ${text}`);
     },
-    { connection }
+    { connection: workerConnection }
   );
 
-  worker.on('failed', (job, err) => {
-    console.error(`[notification-service] Job #${job?.id} failed:`, err.message);
+  worker.on('failed', async (job, err) => {
+    if (!job) return;
+
+    const maxAttempts = job.opts.attempts || 1;
+    console.error(
+      `[notification-service] Job #${job.id} failed (${job.attemptsMade}/${maxAttempts}): ${err.message}`
+    );
+
+    // All retries exhausted -> move permanently failed job to the Dead Letter Queue!
+    if (job.attemptsMade >= maxAttempts) {
+      await dlqQueue.add('dead-notification', {
+        originalJobId: job.id,
+        payload: job.data,
+        failedReason: err.message,
+        failedAt: new Date().toISOString(),
+      });
+      console.log(`[DLQ] Job #${job.id} moved to "order-notifications-dlq" for manual review!`);
+    }
   });
 
-  console.log('notification-service Worker listening on "order-notifications" queue');
+  console.log('notification-service Worker & DLQ ready');
 }
 
-module.exports = { startNotificationWorker };
+module.exports = { startNotificationWorker, dlqQueue };
