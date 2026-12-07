@@ -1,23 +1,20 @@
-async function callWithRetry(action,retries=2,baseDelaysMs=500){
-for(let attempt=0;attempt<=retries;attempt++){
+async function callWithRetry(action, retries = 2, baseDelaysMs = 500) {
+  for (let attempt = 0; attempt <= retries; attempt++) {
     try {
-        return await action(); 
-        
+      return await action();
     } catch (err) {
-        const isCLientError=err.response && err.response.status<500;
-        if(isCLientError || attempt===retries){
-            throw err;
+      const isClientError = err.response && err.response.status < 500;
+      if (isClientError || attempt === retries) {
+        throw err;
+      }
 
-        }
-        
-    }
-    const waitMs=baseDelaysMs*Math.pow(2,attempt);
-    console.log(
+      const waitMs = baseDelaysMs * Math.pow(2, attempt);
+      console.log(
         `[Retry] Attempt ${attempt + 1} failed (${err.code || err.message}). Retrying in ${waitMs}ms...`
       );
-      await new Promise((res)=>setTimeout(res,waitMs));
-
-}
+      await new Promise((res) => setTimeout(res, waitMs));
+    }
+  }
 }
 
 
