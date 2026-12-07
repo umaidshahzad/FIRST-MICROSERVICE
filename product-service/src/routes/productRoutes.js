@@ -116,4 +116,50 @@ router.patch('/:id/deduct-stock', async (req, res) => {
   });
 });
 
+// PATCH /api/products/:id/restore-stock (Saga Compensating Transaction - Idempotent)
+router.patch('/:id/restore-stock', async (req, res) => {
+  const { quantity, orderId } = req.body;
+
+  if (!quantity || quantity < 1 || !orderId) {
+    return res.status(400).json({ message: 'quantity and orderId are required' });
+  }
+
+  // Atomic & idempotent: ONLY add stock back if this orderId hasn't been restored yet
+  const product = await Product.findOneAndUpdate(
+    { _id: req.params.id, restoredOrderIds: { $ne: orderId } },
+    {
+      $inc: { stock: quantity },
+      $addToSet: { restoredOrderIds: orderId },
+    },
+    { returnDocument: 'after' }
+  );
+
+  if (!product) {
+    const exists = await Product.findById(req.params.id);
+    if (!exists) {
+      return res.status(404).json({ message: 'Product not found' });
+    }
+    // Already restored earlier -> return 200 OK without adding stock twice!
+    console.log(`[Saga Compensation] Stock already restored for Order ${orderId} (Idempotent skip)`);
+    return res.json({
+      productId: exists._id,
+      stock: exists.stock,
+      alreadyRestored: true,
+    });
+  }
+
+  // Clear stale Redis cache so shoppers immediately see the restored stock
+  await deleteCache(ALL_PRODUCTS_KEY, productKey(req.params.id));
+  console.log(
+    `[Saga Compensation] Restored +${quantity} stock for "${product.name}" (Order ${orderId}). Stock is now ${product.stock}`
+  );
+
+  res.json({
+    productId: product._id,
+    name: product.name,
+    stock: product.stock,
+    alreadyRestored: false,
+  });
+});
+
 module.exports = router;
