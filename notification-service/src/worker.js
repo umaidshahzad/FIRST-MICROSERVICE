@@ -19,12 +19,13 @@ function startNotificationWorker() {
   const worker = new Worker(
     'order-notifications',
     async (job) => {
-      const { orderId, userId, productName, quantity, totalPrice } = job.data;
-      const attemptNum = job.attemptsMade + 1;
+const { correlationId = 'no-cid', orderId, userId, productName, quantity, totalPrice } = job.data;
+const shortCid = correlationId.slice(0, 8);
+const attemptNum = job.attemptsMade + 1;
 
-      console.log(
-        `[notification-service] Processing job #${job.id} for Order ${orderId} (Attempt ${attemptNum}/${job.opts.attempts || 1})`
-      );
+console.log(
+  `[${shortCid}] [notification-service] Job #${job.id} for Order ${orderId} (Attempt ${attemptNum}/${job.opts.attempts || 1})`
+);
 
       // Test trigger: simulate an Email/WhatsApp API crash for products named "FAIL..."
       if (productName && productName.toUpperCase().includes('FAIL')) {
@@ -42,7 +43,7 @@ function startNotificationWorker() {
         status: 'SENT',
       });
 
-      console.log(`[notification-service] ALERT SENT -> ${text}`);
+      console.log(`[${shortCid}] [notification-service] ALERT SENT -> ${text}`);
     },
     { connection: workerConnection }
   );

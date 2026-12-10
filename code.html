@@ -1,0 +1,876 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShopMesh — Product Catalog</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'canvas': '#F8F9FA',
+        'surface': '#FFFFFF',
+        'on-surface': '#111827',
+        'primary': '#111827',
+        'primary-hover': '#1F2937',
+        'on-primary': '#FFFFFF',
+        'muted': '#6B7280',
+        'neutral': '#374151',
+        'subtle': '#F3F4F6',
+        'hairline': '#E5E7EB',
+        'divider': '#F3F4F6',
+        'success': '#05875F',
+        'success-subtle': '#ECFDF5',
+        'warning': '#B45309',
+        'warning-subtle': '#FFFBEB',
+        'danger': '#DC2626',
+        'danger-subtle': '#FEF2F2',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'card': '10px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'gap-grid': '20px',
+        'xl': '24px',
+        'workspace': '32px',
+      },
+      fontFamily: {
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'overline': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.015em', fontWeight: '600' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'title-sm': ['16px', { lineHeight: '22px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'overline': ['11px', { lineHeight: '16px', letterSpacing: '0.05em', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+        'mono-xs': ['11px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-canvas text-on-surface font-body antialiased selection:bg-subtle selection:text-on-surface">
+
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Mobile Backdrop -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-on-surface/20 z-30 hidden lg:hidden" onclick="toggleSidebar(false)"></div>
+
+    <!-- 1. LEFT SIDEBAR (232px fixed width on desktop) -->
+    <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-40 w-[232px] lg:static lg:shrink-0 bg-surface border-r border-hairline flex flex-col justify-between min-h-[1024px] -translate-x-full lg:translate-x-0 transition-transform duration-surface-enter ease-surface-enter" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Top Brand + Navigation -->
+      <div class="flex flex-col">
+        <!-- Brand Lockup -->
+        <div class="h-14 px-lg flex items-center justify-between border-b border-divider">
+          <div class="flex items-center gap-md">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" class="text-on-surface shrink-0">
+              <rect x="2" y="2" width="7" height="7" rx="1.5" fill="currentColor"></rect>
+              <rect x="11" y="2" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"></rect>
+              <rect x="2" y="11" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"></rect>
+              <rect x="11" y="11" width="7" height="7" rx="1.5" fill="currentColor"></rect>
+            </svg>
+            <div class="flex flex-col">
+              <span class="font-title text-title-sm text-on-surface leading-tight" data-design-text-token="title-sm">ShopMesh</span>
+              <span class="font-mono text-mono-xs text-muted leading-tight" data-design-text-token="mono-xs">v1.0 • Gateway :4000</span>
+            </div>
+          </div>
+          <button type="button" class="lg:hidden p-xs rounded-sm text-muted hover:text-on-surface hover:bg-subtle" aria-label="Close navigation" onclick="toggleSidebar(false)">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"></path></svg>
+          </button>
+        </div>
+
+        <!-- Navigation List -->
+        <nav aria-label="Primary navigation" class="p-md flex flex-col gap-xs">
+          <a href="#catalog" class="flex items-center justify-between px-md py-sm rounded-sm bg-subtle text-on-surface font-label text-label-md transition-colors duration-state-change">
+            <span class="flex items-center gap-sm">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="2" width="5" height="5" rx="1"></rect>
+                <rect x="9" y="2" width="5" height="5" rx="1"></rect>
+                <rect x="2" y="9" width="5" height="5" rx="1"></rect>
+                <rect x="9" y="9" width="5" height="5" rx="1"></rect>
+              </svg>
+              <span data-design-text-token="label-md">Catalog &amp; Checkout</span>
+            </span>
+          </a>
+
+          <a href="#orders" class="flex items-center justify-between px-md py-sm rounded-sm text-muted hover:text-on-surface hover:bg-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="flex items-center gap-sm">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 4h10M3 8h10M3 12h6"></path>
+              </svg>
+              <span data-design-text-token="label-md">Orders &amp; Saga Log</span>
+            </span>
+            <span id="nav-orders-count" class="font-mono text-mono-xs text-muted tabular-nums" data-design-text-token="mono-xs">17</span>
+          </a>
+
+          <a href="#notifications" class="flex items-center justify-between px-md py-sm rounded-sm text-muted hover:text-on-surface hover:bg-subtle font-label text-label-md transition-colors duration-state-change">
+            <span class="flex items-center gap-sm">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 6a4 4 0 1 0-8 0c0 4-1.5 5-1.5 5h11S12 10 12 6z"></path>
+                <path d="M6.8 13a1.3 1.3 0 0 0 2.4 0"></path>
+              </svg>
+              <span data-design-text-token="label-md">Notifications &amp; DLQ</span>
+            </span>
+            <span id="nav-notif-count" class="font-mono text-mono-xs text-muted tabular-nums" data-design-text-token="mono-xs">10</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Bottom Pinned Service Health + User Footer -->
+      <div class="flex flex-col">
+        <!-- Service Health Compact List -->
+        <section aria-label="Service Health" class="px-lg py-md border-t border-divider">
+          <div class="flex items-center justify-between mb-sm">
+            <h2 class="font-overline text-overline uppercase text-muted" data-design-text-token="overline">Service Health</h2>
+            <button type="button" onclick="refreshHealth()" aria-label="Refresh service health" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="p-xs rounded-sm text-muted hover:text-on-surface hover:bg-subtle transition-colors duration-state-change">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M13.5 8a5.5 5.5 0 1 1-1.4-3.7"></path>
+                <path d="M13.5 2.5v2.8h-2.8"></path>
+              </svg>
+            </button>
+          </div>
+          <ul id="service-health-list" class="flex flex-col gap-xs">
+            <li class="flex items-center justify-between py-0.5">
+              <span class="flex items-center gap-sm font-mono text-mono-xs text-neutral">
+                <span class="w-1.5 h-1.5 rounded-full bg-success shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="mono-xs">api-gateway</span>
+              </span>
+              <span class="font-mono text-mono-xs text-success tabular-nums" data-design-text-token="mono-xs">UP</span>
+            </li>
+            <li class="flex items-center justify-between py-0.5">
+              <span class="flex items-center gap-sm font-mono text-mono-xs text-neutral">
+                <span class="w-1.5 h-1.5 rounded-full bg-success shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="mono-xs">auth-service</span>
+              </span>
+              <span class="health-latency font-mono text-mono-xs text-muted tabular-nums" data-design-text-token="mono-xs">14ms</span>
+            </li>
+            <li class="flex items-center justify-between py-0.5">
+              <span class="flex items-center gap-sm font-mono text-mono-xs text-neutral">
+                <span class="w-1.5 h-1.5 rounded-full bg-success shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="mono-xs">product-service</span>
+              </span>
+              <span class="health-latency font-mono text-mono-xs text-muted tabular-nums" data-design-text-token="mono-xs">11ms</span>
+            </li>
+            <li class="flex items-center justify-between py-0.5">
+              <span class="flex items-center gap-sm font-mono text-mono-xs text-neutral">
+                <span class="w-1.5 h-1.5 rounded-full bg-success shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="mono-xs">order-service</span>
+              </span>
+              <span class="health-latency font-mono text-mono-xs text-muted tabular-nums" data-design-text-token="mono-xs">12ms</span>
+            </li>
+            <li class="flex items-center justify-between py-0.5">
+              <span class="flex items-center gap-sm font-mono text-mono-xs text-neutral">
+                <span class="w-1.5 h-1.5 rounded-full bg-success shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="mono-xs">notification-svc</span>
+              </span>
+              <span class="health-latency font-mono text-mono-xs text-muted tabular-nums" data-design-text-token="mono-xs">9ms</span>
+            </li>
+          </ul>
+        </section>
+
+        <!-- User Footer -->
+        <div class="px-lg py-md border-t border-divider flex items-center justify-between gap-sm">
+          <div class="flex items-center gap-sm min-w-0">
+            <div class="w-7 h-7 rounded-full bg-subtle border border-hairline flex items-center justify-center shrink-0">
+              <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">U</span>
+            </div>
+            <div class="flex flex-col min-w-0">
+              <span class="font-label text-label-sm text-on-surface leading-tight" data-design-text-token="label-sm">Umaid</span>
+              <span class="font-body text-mono-xs text-muted leading-tight" data-design-text-token="mono-xs">umaid@test.com</span>
+            </div>
+          </div>
+          <button type="button" aria-label="Sign out" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="p-xs rounded-sm text-muted hover:text-on-surface hover:bg-subtle transition-colors duration-state-change shrink-0">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 14H3.5A1.5 1.5 0 0 1 2 12.5v-9A1.5 1.5 0 0 1 3.5 2H6"></path>
+              <path d="M10.5 11.5L14 8l-3.5-3.5"></path>
+              <path d="M14 8H6"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- 2. TOP HEADER BAR (56px height) -->
+      <header class="h-14 bg-surface border-b border-hairline px-lg lg:px-workspace flex items-center justify-between gap-lg sticky top-0 z-20">
+        <div class="flex items-center gap-md">
+          <button type="button" class="lg:hidden p-xs rounded-sm text-muted hover:text-on-surface hover:bg-subtle" aria-label="Open navigation" onclick="toggleSidebar(true)">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3 5h12M3 9h12M3 13h12"></path></svg>
+          </button>
+          <h1 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Product Catalog</h1>
+        </div>
+
+        <div class="flex items-center gap-lg">
+          <!-- Understated Inline Telemetry Readout -->
+          <div class="hidden md:flex items-center gap-md font-mono text-mono-sm text-muted tabular-nums">
+            <span id="telemetry-endpoint" class="flex items-center gap-xs">
+              <span id="telemetry-dot" class="w-1.5 h-1.5 rounded-full bg-success inline-block" aria-hidden="true"></span>
+              <span data-design-text-token="mono-sm">POST /api/orders · 201</span>
+            </span>
+            <span class="h-3.5 w-px bg-hairline" aria-hidden="true"></span>
+            <span id="telemetry-cache" data-design-text-token="mono-sm">
+              Cache: <span class="text-success font-medium">HIT</span>
+            </span>
+            <span class="h-3.5 w-px bg-hairline" aria-hidden="true"></span>
+            <span class="flex items-center gap-xs">
+              <span id="telemetry-trace" data-design-text-token="mono-sm">Trace: 207a8fac</span>
+              <button type="button" onclick="copyTrace()" aria-label="Copy trace ID" class="p-0.5 rounded-xs text-muted hover:text-on-surface hover:bg-subtle transition-colors duration-state-change" title="Copy Trace ID">
+                <svg id="copy-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="5" y="5" width="9" height="9" rx="1.5"></rect>
+                  <path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"></path>
+                </svg>
+              </button>
+            </span>
+          </div>
+
+          <!-- Primary CTA -->
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" onclick="openAddProductModal()" class="inline-flex items-center justify-center gap-xs px-md py-sm rounded-sm bg-primary hover:bg-primary-hover text-on-primary font-label text-label-md transition-colors duration-state-change ease-state-change focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 shrink-0">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+              <path d="M8 3v10M3 8h10"></path>
+            </svg>
+            <span data-design-text-token="label-md">Add Product</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- 3. MAIN WORKSPACE CONTENT -->
+      <main class="flex-1 p-lg md:p-workspace">
+        <div class="max-w-[1140px] mx-auto flex flex-col gap-xl">
+
+          <!-- A. TOOLBAR ROW -->
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-md">
+            <!-- Left: Subtle Status Toast Bar -->
+            <div id="status-toast" class="bg-surface border border-hairline border-l-[3px] border-l-success rounded-sm px-md py-sm flex items-center justify-between gap-lg min-h-10">
+              <div class="flex items-center gap-sm">
+                <span id="toast-dot" class="w-1.5 h-1.5 rounded-full bg-success shrink-0" aria-hidden="true"></span>
+                <p id="toast-message" class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">
+                  Order confirmed — stock updated and notification queued
+                </p>
+              </div>
+              <button type="button" onclick="dismissToast()" aria-label="Dismiss notification" class="text-muted hover:text-on-surface p-0.5 rounded-xs transition-colors duration-state-change">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"></path></svg>
+              </button>
+            </div>
+
+            <!-- Right: Idempotency Key + Refresh Cache -->
+            <div class="flex flex-wrap items-center gap-sm md:ml-auto">
+              <div class="flex items-center gap-sm">
+                <label for="idempotency-key-input" class="font-label text-label-sm text-muted whitespace-nowrap" data-design-text-token="label-sm">
+                  Idempotency Key
+                </label>
+                <input id="idempotency-key-input" type="text" value="ui-demo-key-1" aria-label="Idempotency Key" class="w-40 px-md py-1.5 rounded-sm bg-surface border border-hairline font-mono text-mono-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors duration-state-change">
+              </div>
+              <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" onclick="refreshCache()" class="inline-flex items-center justify-center gap-xs px-md py-1.5 rounded-sm bg-surface hover:bg-subtle border border-hairline text-neutral font-label text-label-md transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-md">Refresh Cache</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- B. PRODUCT CATALOG GRID (3 columns, 20px gap) -->
+          <section id="catalog" aria-label="Product Catalog">
+            <div id="product-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gap-grid items-stretch">
+
+              <!-- Card 1: Studio Amplifier -->
+              <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-product="Studio Amplifier" data-price="4500" data-stock="20" class="bg-surface border border-hairline rounded-card p-gap-grid flex flex-col justify-between gap-lg h-full">
+                <header class="flex flex-col gap-sm">
+                  <div class="flex items-center justify-between gap-sm">
+                    <span class="font-overline text-overline uppercase text-muted" data-design-text-token="overline">ELECTRONICS</span>
+                    <span class="inline-flex items-center gap-xs font-label text-label-sm text-muted">
+                      <span class="w-1.5 h-1.5 rounded-full bg-success inline-block" aria-hidden="true"></span>
+                      <span class="stock-label tabular-nums" data-design-text-token="label-sm">20 in stock</span>
+                    </span>
+                  </div>
+                  <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Studio Amplifier</h2>
+                  <p class="font-mono text-title-lg text-on-surface tabular-nums" data-design-text-token="title-lg">Rs. 4,500</p>
+                </header>
+                <footer class="pt-lg border-t border-divider flex flex-wrap items-center gap-sm">
+                  <button type="button" onclick="triggerOrder(this, &#39;confirm&#39;)" class="px-md py-sm rounded-sm bg-primary hover:bg-primary-hover text-on-primary font-label text-label-md transition-colors duration-state-change">
+                    <span data-design-text-token="label-md">Buy 1</span>
+                  </button>
+                  <button type="button" onclick="triggerOrder(this, &#39;fail&#39;)" class="px-md py-sm rounded-sm bg-surface hover:bg-danger-subtle border border-hairline text-neutral hover:text-danger font-label text-label-md transition-colors duration-state-change">
+                    <span data-design-text-token="label-md">Fail Payment</span>
+                  </button>
+                  <button type="button" onclick="triggerOrder(this, &#39;key&#39;)" class="px-md py-sm rounded-sm bg-surface hover:bg-subtle border border-hairline text-neutral font-label text-label-md transition-colors duration-state-change">
+                    <span data-design-text-token="label-md">Buy w/ Key</span>
+                  </button>
+                </footer>
+              </article>
+
+              <!-- Card 2: Mechanical Keyboard -->
+              <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-product="Mechanical Keyboard" data-price="8900" data-stock="14" class="bg-surface border border-hairline rounded-card p-gap-grid flex flex-col justify-between gap-lg h-full">
+                <header class="flex flex-col gap-sm">
+                  <div class="flex items-center justify-between gap-sm">
+                    <span class="font-overline text-overline uppercase text-muted" data-design-text-token="overline">PERIPHERALS</span>
+                    <span class="inline-flex items-center gap-xs font-label text-label-sm text-muted">
+                      <span class="w-1.5 h-1.5 rounded-full bg-success inline-block" aria-hidden="true"></span>
+                      <span class="stock-label tabular-nums" data-design-text-token="label-sm">14 in stock</span>
+                    </span>
+                  </div>
+                  <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Mechanical Keyboard</h2>
+                  <p class="font-mono text-title-lg text-on-surface tabular-nums" data-design-text-token="title-lg">Rs. 8,900</p>
+                </header>
+                <footer class="pt-lg border-t border-divider flex flex-wrap items-center gap-sm">
+                  <button type="button" onclick="triggerOrder(this, &#39;confirm&#39;)" class="px-md py-sm rounded-sm bg-primary hover:bg-primary-hover text-on-primary font-label text-label-md transition-colors duration-state-change">
+                    <span data-design-text-token="label-md">Buy 1</span>
+                  </button>
+                  <button type="button" onclick="triggerOrder(this, &#39;fail&#39;)" class="px-md py-sm rounded-sm bg-surface hover:bg-danger-subtle border border-hairline text-neutral hover:text-danger font-label text-label-md transition-colors duration-state-change">
+                    <span data-design-text-token="label-md">Fail Payment</span>
+                  </button>
+                  <button type="button" onclick="triggerOrder(this, &#39;key&#39;)" class="px-md py-sm rounded-sm bg-surface hover:bg-subtle border border-hairline text-neutral font-label text-label-md transition-colors duration-state-change">
+                    <span data-design-text-token="label-md">Buy w/ Key</span>
+                  </button>
+                </footer>
+              </article>
+
+              <!-- Card 3: Gaming Mouse -->
+              <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-product="Gaming Mouse" data-price="3200" data-stock="32" class="bg-surface border border-hairline rounded-card p-gap-grid flex flex-col justify-between gap-lg h-full">
+                <header class="flex flex-col gap-sm">
+                  <div class="flex items-center justify-between gap-sm">
+                    <span class="font-overline text-overline uppercase text-muted" data-design-text-token="overline">PERIPHERALS</span>
+                    <span class="inline-flex items-center gap-xs font-label text-label-sm text-muted">
+                      <span class="w-1.5 h-1.5 rounded-full bg-success inline-block" aria-hidden="true"></span>
+                      <span class="stock-label tabular-nums" data-design-text-token="label-sm">32 in stock</span>
+                    </span>
+                  </div>
+                  <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Gaming Mouse</h2>
+                  <p class="font-mono text-title-lg text-on-surface tabular-nums" data-design-text-token="title-lg">Rs. 3,200</p>
+                </header>
+                <footer class="pt-lg border-t border-divider flex flex-wrap items-center gap-sm">
+                  <button type="button" onclick="triggerOrder(this, &#39;confirm&#39;)" class="px-md py-sm rounded-sm bg-primary hover:bg-primary-hover text-on-primary font-label text-label-md transition-colors duration-state-change">
+                    <span data-design-text-token="label-md">Buy 1</span>
+                  </button>
+                  <button type="button" onclick="triggerOrder(this, &#39;fail&#39;)" class="px-md py-sm rounded-sm bg-surface hover:bg-danger-subtle border border-hairline text-neutral hover:text-danger font-label text-label-md transition-colors duration-state-change">
+                    <span data-design-text-token="label-md">Fail Payment</span>
+                  </button>
+                  <button type="button" onclick="triggerOrder(this, &#39;key&#39;)" class="px-md py-sm rounded-sm bg-surface hover:bg-subtle border border-hairline text-neutral font-label text-label-md transition-colors duration-state-change">
+                    <span data-design-text-token="label-md">Buy w/ Key</span>
+                  </button>
+                </footer>
+              </article>
+
+              <!-- Card 4: FAIL Demo Laptop -->
+              <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-product="FAIL Demo Laptop" data-price="95000" data-stock="20" class="bg-surface border border-hairline rounded-card p-gap-grid flex flex-col justify-between gap-lg h-full">
+                <header class="flex flex-col gap-sm">
+                  <div class="flex items-center justify-between gap-sm">
+                    <span class="font-overline text-overline uppercase text-muted" data-design-text-token="overline">COMPUTING</span>
+                    <span class="inline-flex items-center gap-xs font-label text-label-sm text-muted">
+                      <span class="w-1.5 h-1.5 rounded-full bg-warning inline-block" aria-hidden="true"></span>
+                      <span class="stock-label tabular-nums" data-design-text-token="label-sm">20 in stock</span>
+                    </span>
+                  </div>
+                  <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">FAIL Demo Laptop</h2>
+                  <p class="font-mono text-title-lg text-on-surface tabular-nums" data-design-text-token="title-lg">Rs. 95,000</p>
+                </header>
+                <footer class="pt-lg border-t border-divider flex flex-wrap items-center gap-sm">
+                  <button type="button" onclick="triggerOrder(this, &#39;confirm&#39;)" class="px-md py-sm rounded-sm bg-primary hover:bg-primary-hover text-on-primary font-label text-label-md transition-colors duration-state-change">
+                    <span data-design-text-token="label-md">Buy 1</span>
+                  </button>
+                  <button type="button" onclick="triggerOrder(this, &#39;fail&#39;)" class="px-md py-sm rounded-sm bg-surface hover:bg-danger-subtle border border-hairline text-neutral hover:text-danger font-label text-label-md transition-colors duration-state-change">
+                    <span data-design-text-token="label-md">Fail Payment</span>
+                  </button>
+                  <button type="button" onclick="triggerOrder(this, &#39;key&#39;)" class="px-md py-sm rounded-sm bg-surface hover:bg-subtle border border-hairline text-neutral font-label text-label-md transition-colors duration-state-change">
+                    <span data-design-text-token="label-md">Buy w/ Key</span>
+                  </button>
+                </footer>
+              </article>
+
+              <!-- Card 5: USB-C Audio Interface -->
+              <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-product="USB-C Audio Interface" data-price="12500" data-stock="9" class="bg-surface border border-hairline rounded-card p-gap-grid flex flex-col justify-between gap-lg h-full">
+                <header class="flex flex-col gap-sm">
+                  <div class="flex items-center justify-between gap-sm">
+                    <span class="font-overline text-overline uppercase text-muted" data-design-text-token="overline">ELECTRONICS</span>
+                    <span class="inline-flex items-center gap-xs font-label text-label-sm text-muted">
+                      <span class="w-1.5 h-1.5 rounded-full bg-success inline-block" aria-hidden="true"></span>
+                      <span class="stock-label tabular-nums" data-design-text-token="label-sm">9 in stock</span>
+                    </span>
+                  </div>
+                  <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">USB-C Audio Interface</h2>
+                  <p class="font-mono text-title-lg text-on-surface tabular-nums" data-design-text-token="title-lg">Rs. 12,500</p>
+                </header>
+                <footer class="pt-lg border-t border-divider flex flex-wrap items-center gap-sm">
+                  <button type="button" onclick="triggerOrder(this, &#39;confirm&#39;)" class="px-md py-sm rounded-sm bg-primary hover:bg-primary-hover text-on-primary font-label text-label-md transition-colors duration-state-change">
+                    <span data-design-text-token="label-md">Buy 1</span>
+                  </button>
+                  <button type="button" onclick="triggerOrder(this, &#39;fail&#39;)" class="px-md py-sm rounded-sm bg-surface hover:bg-danger-subtle border border-hairline text-neutral hover:text-danger font-label text-label-md transition-colors duration-state-change">
+                    <span data-design-text-token="label-md">Fail Payment</span>
+                  </button>
+                  <button type="button" onclick="triggerOrder(this, &#39;key&#39;)" class="px-md py-sm rounded-sm bg-surface hover:bg-subtle border border-hairline text-neutral font-label text-label-md transition-colors duration-state-change">
+                    <span data-design-text-token="label-md">Buy w/ Key</span>
+                  </button>
+                </footer>
+              </article>
+
+              <!-- Card 6: 27" Reference Monitor -->
+              <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-product="27&#34; Reference Monitor" data-price="42000" data-stock="6" class="bg-surface border border-hairline rounded-card p-gap-grid flex flex-col justify-between gap-lg h-full">
+                <header class="flex flex-col gap-sm">
+                  <div class="flex items-center justify-between gap-sm">
+                    <span class="font-overline text-overline uppercase text-muted" data-design-text-token="overline">DISPLAYS</span>
+                    <span class="inline-flex items-center gap-xs font-label text-label-sm text-muted">
+                      <span class="w-1.5 h-1.5 rounded-full bg-success inline-block" aria-hidden="true"></span>
+                      <span class="stock-label tabular-nums" data-design-text-token="label-sm">6 in stock</span>
+                    </span>
+                  </div>
+                  <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">27&#34; Reference Monitor</h2>
+                  <p class="font-mono text-title-lg text-on-surface tabular-nums" data-design-text-token="title-lg">Rs. 42,000</p>
+                </header>
+                <footer class="pt-lg border-t border-divider flex flex-wrap items-center gap-sm">
+                  <button type="button" onclick="triggerOrder(this, &#39;confirm&#39;)" class="px-md py-sm rounded-sm bg-primary hover:bg-primary-hover text-on-primary font-label text-label-md transition-colors duration-state-change">
+                    <span data-design-text-token="label-md">Buy 1</span>
+                  </button>
+                  <button type="button" onclick="triggerOrder(this, &#39;fail&#39;)" class="px-md py-sm rounded-sm bg-surface hover:bg-danger-subtle border border-hairline text-neutral hover:text-danger font-label text-label-md transition-colors duration-state-change">
+                    <span data-design-text-token="label-md">Fail Payment</span>
+                  </button>
+                  <button type="button" onclick="triggerOrder(this, &#39;key&#39;)" class="px-md py-sm rounded-sm bg-surface hover:bg-subtle border border-hairline text-neutral font-label text-label-md transition-colors duration-state-change">
+                    <span data-design-text-token="label-md">Buy w/ Key</span>
+                  </button>
+                </footer>
+              </article>
+
+            </div>
+          </section>
+
+          <!-- C. BOTTOM TWO-COLUMN DATA TABLES / LISTS (55% / 45% split) -->
+          <section class="grid grid-cols-1 lg:grid-cols-[11fr_9fr] gap-gap-grid items-start">
+
+            <!-- LEFT CARD: Recent Orders & Saga Trace -->
+            <article id="orders" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-hairline rounded-card overflow-hidden">
+              <header class="px-gap-grid py-lg border-b border-divider flex items-center justify-between gap-sm">
+                <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Recent Orders &amp; Saga Trace</h2>
+                <span class="font-mono text-mono-xs text-muted tabular-nums" data-design-text-token="mono-xs">order-service · 17 total</span>
+              </header>
+
+              <div id="orders-list" class="divide-y divide-divider">
+                <!-- Row 1: Confirmed -->
+                <div class="px-gap-grid py-lg flex flex-col gap-sm">
+                  <div class="flex items-center justify-between gap-md">
+                    <div class="flex items-center gap-sm flex-wrap">
+                      <span class="font-body text-body-md font-medium text-on-surface tabular-nums" data-design-text-token="body-md">1x Studio Amplifier · Rs. 4,500</span>
+                      <span class="font-mono text-mono-xs text-muted tabular-nums" data-design-text-token="mono-xs">#ord_9482a</span>
+                    </div>
+                    <span class="inline-flex items-center gap-xs font-label text-label-sm text-success shrink-0">
+                      <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                      <span data-design-text-token="label-sm">Confirmed</span>
+                    </span>
+                  </div>
+                  <div class="flex items-center flex-wrap gap-xs font-mono text-mono-xs text-neutral">
+                    <span class="px-1.5 py-0.5 border border-hairline rounded-xs bg-surface">PENDING</span>
+                    <span class="text-muted" aria-hidden="true">→</span>
+                    <span class="px-1.5 py-0.5 border border-hairline rounded-xs bg-surface">DEDUCTED</span>
+                    <span class="text-muted" aria-hidden="true">→</span>
+                    <span class="px-1.5 py-0.5 border border-hairline rounded-xs bg-surface">PAID</span>
+                    <span class="text-muted" aria-hidden="true">→</span>
+                    <span class="px-1.5 py-0.5 border border-hairline rounded-xs bg-surface text-success">CONFIRMED</span>
+                  </div>
+                </div>
+
+                <!-- Row 2: Cancelled (Compensating Saga) -->
+                <div class="px-gap-grid py-lg flex flex-col gap-sm">
+                  <div class="flex items-center justify-between gap-md">
+                    <div class="flex items-center gap-sm flex-wrap">
+                      <span class="font-body text-body-md font-medium text-on-surface tabular-nums" data-design-text-token="body-md">1x FAIL Demo Laptop · Rs. 95,000</span>
+                      <span class="font-mono text-mono-xs text-muted tabular-nums" data-design-text-token="mono-xs">#ord_9481f</span>
+                    </div>
+                    <span class="inline-flex items-center gap-xs font-label text-label-sm text-danger shrink-0">
+                      <span class="w-1.5 h-1.5 rounded-full bg-danger" aria-hidden="true"></span>
+                      <span data-design-text-token="label-sm">Cancelled</span>
+                    </span>
+                  </div>
+                  <p class="font-body text-body-sm text-danger" data-design-text-token="body-sm">
+                    Payment declined by bank — stock restored to 20
+                  </p>
+                  <div class="flex items-center flex-wrap gap-xs font-mono text-mono-xs text-neutral">
+                    <span class="px-1.5 py-0.5 border border-hairline rounded-xs bg-surface">PENDING</span>
+                    <span class="text-muted" aria-hidden="true">→</span>
+                    <span class="px-1.5 py-0.5 border border-hairline rounded-xs bg-surface">DEDUCTED</span>
+                    <span class="text-muted" aria-hidden="true">→</span>
+                    <span class="px-1.5 py-0.5 border border-hairline rounded-xs bg-surface text-danger">FAILED</span>
+                    <span class="text-muted" aria-hidden="true">→</span>
+                    <span class="px-1.5 py-0.5 border border-hairline rounded-xs bg-surface">RESTORED</span>
+                    <span class="text-muted" aria-hidden="true">→</span>
+                    <span class="px-1.5 py-0.5 border border-hairline rounded-xs bg-surface text-danger">CANCELLED</span>
+                  </div>
+                </div>
+
+                <!-- Row 3: Confirmed -->
+                <div class="px-gap-grid py-lg flex flex-col gap-sm">
+                  <div class="flex items-center justify-between gap-md">
+                    <div class="flex items-center gap-sm flex-wrap">
+                      <span class="font-body text-body-md font-medium text-on-surface tabular-nums" data-design-text-token="body-md">1x Mechanical Keyboard · Rs. 8,900</span>
+                      <span class="font-mono text-mono-xs text-muted tabular-nums" data-design-text-token="mono-xs">#ord_9479c</span>
+                    </div>
+                    <span class="inline-flex items-center gap-xs font-label text-label-sm text-success shrink-0">
+                      <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                      <span data-design-text-token="label-sm">Confirmed</span>
+                    </span>
+                  </div>
+                  <div class="flex items-center flex-wrap gap-xs font-mono text-mono-xs text-neutral">
+                    <span class="px-1.5 py-0.5 border border-hairline rounded-xs bg-surface">PENDING</span>
+                    <span class="text-muted" aria-hidden="true">→</span>
+                    <span class="px-1.5 py-0.5 border border-hairline rounded-xs bg-surface">DEDUCTED</span>
+                    <span class="text-muted" aria-hidden="true">→</span>
+                    <span class="px-1.5 py-0.5 border border-hairline rounded-xs bg-surface">PAID</span>
+                    <span class="text-muted" aria-hidden="true">→</span>
+                    <span class="px-1.5 py-0.5 border border-hairline rounded-xs bg-surface text-success">CONFIRMED</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- RIGHT CARD: Async Notifications -->
+            <article id="notifications" data-component-id="card-notifications" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-hairline rounded-card overflow-hidden">
+              <header class="px-gap-grid pt-lg border-b border-divider flex flex-col gap-sm">
+                <div class="flex items-center justify-between gap-md">
+                  <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Async Notifications</h2>
+                  <button type="button" aria-label="Refresh notifications" onclick="refreshNotifications()" class="p-xs rounded-sm text-muted hover:text-on-surface hover:bg-subtle transition-colors duration-state-change">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M13.5 8a5.5 5.5 0 1 1-1.4-3.7"></path>
+                      <path d="M13.5 2.5v2.8h-2.8"></path>
+                    </svg>
+                  </button>
+                </div>
+                <!-- Underline Tab Switcher -->
+                <div role="tablist" aria-label="Notification queues" class="flex items-center gap-lg">
+                  <button role="tab" id="tab-sent" aria-selected="true" aria-controls="panel-sent" tabindex="0" onclick="switchNotifTab(&#39;sent&#39;)" class="pb-sm border-b-2 border-primary text-on-surface font-label text-label-md -mb-px transition-colors duration-state-change">
+                    <span data-design-text-token="label-md">Sent (10)</span>
+                  </button>
+                  <button role="tab" id="tab-dlq" aria-selected="false" aria-controls="panel-dlq" tabindex="-1" onclick="switchNotifTab(&#39;dlq&#39;)" class="pb-sm border-b-2 border-transparent text-muted hover:text-on-surface font-label text-label-md -mb-px transition-colors duration-state-change">
+                    <span data-design-text-token="label-md">Dead Letter Queue (1)</span>
+                  </button>
+                </div>
+              </header>
+
+              <!-- Panel: Sent (10) -->
+              <div role="tabpanel" id="panel-sent" aria-labelledby="tab-sent" class="divide-y divide-divider">
+                <div class="px-gap-grid py-md flex items-start justify-between gap-md">
+                  <div class="flex flex-col gap-0.5">
+                    <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Order #ord_9482a confirmation email dispatched to umaid@test.com</p>
+                    <span class="font-mono text-mono-xs text-muted tabular-nums" data-design-text-token="mono-xs">2m ago · RabbitMQ order.confirmed</span>
+                  </div>
+                  <span class="inline-flex items-center gap-xs font-label text-label-sm text-muted shrink-0">
+                    <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                    <span data-design-text-token="label-sm">Sent</span>
+                  </span>
+                </div>
+
+                <div class="px-gap-grid py-md flex items-start justify-between gap-md">
+                  <div class="flex flex-col gap-0.5">
+                    <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Payment failure &amp; stock restoration notice sent for #ord_9481f</p>
+                    <span class="font-mono text-mono-xs text-muted tabular-nums" data-design-text-token="mono-xs">6m ago · RabbitMQ order.cancelled</span>
+                  </div>
+                  <span class="inline-flex items-center gap-xs font-label text-label-sm text-muted shrink-0">
+                    <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                    <span data-design-text-token="label-sm">Sent</span>
+                  </span>
+                </div>
+
+                <div class="px-gap-grid py-md flex items-start justify-between gap-md">
+                  <div class="flex flex-col gap-0.5">
+                    <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Order #ord_9479c receipt dispatched to umaid@test.com</p>
+                    <span class="font-mono text-mono-xs text-muted tabular-nums" data-design-text-token="mono-xs">14m ago · RabbitMQ order.confirmed</span>
+                  </div>
+                  <span class="inline-flex items-center gap-xs font-label text-label-sm text-muted shrink-0">
+                    <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                    <span data-design-text-token="label-sm">Sent</span>
+                  </span>
+                </div>
+
+                <div class="px-gap-grid py-md flex items-start justify-between gap-md">
+                  <div class="flex flex-col gap-0.5">
+                    <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Inventory low-stock alert triggered for 27&#34; Reference Monitor</p>
+                    <span class="font-mono text-mono-xs text-muted tabular-nums" data-design-text-token="mono-xs">29m ago · RabbitMQ inventory.low</span>
+                  </div>
+                  <span class="inline-flex items-center gap-xs font-label text-label-sm text-muted shrink-0">
+                    <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                    <span data-design-text-token="label-sm">Sent</span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- Panel: Dead Letter Queue (1) -->
+              <div role="tabpanel" id="panel-dlq" aria-labelledby="tab-dlq" class="divide-y divide-divider hidden">
+                <div class="px-gap-grid py-md flex items-start justify-between gap-md">
+                  <div class="flex flex-col gap-0.5">
+                    <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">SMTP timeout delivering receipt for #ord_9475b (3/3 retries exhausted)</p>
+                    <span class="font-mono text-mono-xs text-danger tabular-nums" data-design-text-token="mono-xs">41m ago · dlq.notifications</span>
+                  </div>
+                  <button type="button" onclick="retryDlqItem(this)" class="px-sm py-xs rounded-sm bg-surface hover:bg-subtle border border-hairline font-label text-label-sm text-neutral shrink-0 transition-colors duration-state-change">
+                    <span data-design-text-token="label-sm">Retry</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+
+          </section>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add Product Modal -->
+  <div id="add-product-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-on-surface/30 p-lg" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="bg-surface border border-hairline rounded-card w-full max-w-md p-gap-grid flex flex-col gap-lg">
+      <div class="flex items-center justify-between border-b border-divider pb-md">
+        <h2 id="modal-title" class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Add Product</h2>
+        <button type="button" onclick="closeAddProductModal()" aria-label="Close modal" class="p-xs rounded-sm text-muted hover:text-on-surface hover:bg-subtle">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"></path></svg>
+        </button>
+      </div>
+      <form onsubmit="submitNewProduct(event)" class="flex flex-col gap-md">
+        <label class="flex flex-col gap-xs">
+          <span class="font-label text-label-sm text-neutral" data-design-text-token="label-sm">Product Name</span>
+          <input id="new-prod-name" type="text" required placeholder="e.g. Studio Condenser Mic" class="px-md py-sm rounded-sm bg-surface border border-hairline font-body text-body-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+        </label>
+        <div class="grid grid-cols-2 gap-md">
+          <label class="flex flex-col gap-xs">
+            <span class="font-label text-label-sm text-neutral" data-design-text-token="label-sm">Category</span>
+            <input id="new-prod-cat" type="text" required value="ELECTRONICS" class="px-md py-sm rounded-sm bg-surface border border-hairline font-overline text-overline uppercase text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span class="font-label text-label-sm text-neutral" data-design-text-token="label-sm">Price (Rs.)</span>
+            <input id="new-prod-price" type="number" required min="100" value="6500" class="px-md py-sm rounded-sm bg-surface border border-hairline font-mono text-mono-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+          </label>
+        </div>
+        <div class="flex items-center justify-end gap-sm pt-md border-t border-divider">
+          <button type="button" onclick="closeAddProductModal()" class="px-md py-sm rounded-sm bg-surface hover:bg-subtle border border-hairline text-neutral font-label text-label-md">Cancel</button>
+          <button type="submit" class="px-md py-sm rounded-sm bg-primary hover:bg-primary-hover text-on-primary font-label text-label-md">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    var orderCounter = 17;
+    var notifCounter = 10;
+
+    function toggleSidebar(open) {
+      var sidebar = document.getElementById('app-sidebar');
+      var backdrop = document.getElementById('sidebar-backdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function showToast(type, text) {
+      var toast = document.getElementById('status-toast');
+      var dot = document.getElementById('toast-dot');
+      var msg = document.getElementById('toast-message');
+      toast.classList.remove('hidden', 'border-l-success', 'border-l-warning', 'border-l-danger');
+      dot.classList.remove('bg-success', 'bg-warning', 'bg-danger');
+      if (type === 'success') {
+        toast.classList.add('border-l-success');
+        dot.classList.add('bg-success');
+      } else if (type === 'warning') {
+        toast.classList.add('border-l-warning');
+        dot.classList.add('bg-warning');
+      } else {
+        toast.classList.add('border-l-danger');
+        dot.classList.add('bg-danger');
+      }
+      msg.textContent = text;
+    }
+
+    function dismissToast() {
+      document.getElementById('status-toast').classList.add('hidden');
+    }
+
+    function updateTelemetry(status, cacheState, traceId) {
+      var ep = document.getElementById('telemetry-endpoint');
+      var dot = document.getElementById('telemetry-dot');
+      var cache = document.getElementById('telemetry-cache');
+      var trace = document.getElementById('telemetry-trace');
+
+      dot.classList.remove('bg-success', 'bg-warning', 'bg-danger');
+      dot.classList.add(status === 201 ? 'bg-success' : status === 200 ? 'bg-warning' : 'bg-danger');
+      ep.querySelector('span:last-child').textContent = 'POST /api/orders · ' + status;
+
+      if (cacheState === 'HIT') {
+        cache.innerHTML = 'Cache: <span class="text-success font-medium">HIT</span>';
+      } else if (cacheState === 'REPLAY') {
+        cache.innerHTML = 'Cache: <span class="text-warning font-medium">REPLAY</span>';
+      } else {
+        cache.innerHTML = 'Cache: <span class="text-warning font-medium">MISS</span>';
+      }
+      trace.textContent = 'Trace: ' + traceId;
+    }
+
+    function randomTrace() {
+      return Math.random().toString(16).substring(2, 10);
+    }
+
+    function triggerOrder(btn, mode) {
+      var card = btn.closest('article');
+      var product = card.getAttribute('data-product');
+      var price = Number(card.getAttribute('data-price'));
+      var stock = Number(card.getAttribute('data-stock'));
+      var stockLabel = card.querySelector('.stock-label');
+      var key = document.getElementById('idempotency-key-input').value || 'ui-demo-key-1';
+      var traceId = randomTrace();
+      var ordersList = document.getElementById('orders-list');
+      var orderId = '#ord_' + Math.random().toString(16).substring(2, 7);
+
+      if (mode === 'confirm') {
+        if (stock > 0) {
+          stock -= 1;
+          card.setAttribute('data-stock', stock);
+          stockLabel.textContent = stock + ' in stock';
+        }
+        orderCounter += 1;
+        notifCounter += 1;
+        document.getElementById('nav-orders-count').textContent = orderCounter;
+        document.getElementById('nav-notif-count').textContent = notifCounter;
+        updateTelemetry(201, 'HIT', traceId);
+        showToast('success', 'Order confirmed — stock updated and notification queued');
+
+        var row = document.createElement('div');
+        row.className = 'px-gap-grid py-lg flex flex-col gap-sm';
+        row.innerHTML = '<div class="flex items-center justify-between gap-md"><div class="flex items-center gap-sm flex-wrap"><span class="font-body text-body-md font-medium text-on-surface tabular-nums">1x ' + product + ' · Rs. ' + price.toLocaleString('en-IN') + '</span><span class="font-mono text-mono-xs text-muted tabular-nums">' + orderId + '</span></div><span class="inline-flex items-center gap-xs font-label text-label-sm text-success shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-success"></span><span>Confirmed</span></span></div><div class="flex items-center flex-wrap gap-xs font-mono text-mono-xs text-neutral"><span class="px-1.5 py-0.5 border border-hairline rounded-xs bg-surface">PENDING</span><span class="text-muted">→</span><span class="px-1.5 py-0.5 border border-hairline rounded-xs bg-surface">DEDUCTED</span><span class="text-muted">→</span><span class="px-1.5 py-0.5 border border-hairline rounded-xs bg-surface">PAID</span><span class="text-muted">→</span><span class="px-1.5 py-0.5 border border-hairline rounded-xs bg-success-subtle text-success">CONFIRMED</span></div>';
+        ordersList.prepend(row);
+      } else if (mode === 'fail') {
+        orderCounter += 1;
+        document.getElementById('nav-orders-count').textContent = orderCounter;
+        updateTelemetry(402, 'MISS', traceId);
+        showToast('danger', 'Payment declined by bank — compensating saga restored stock to ' + stock);
+
+        var failRow = document.createElement('div');
+        failRow.className = 'px-gap-grid py-lg flex flex-col gap-sm';
+        failRow.innerHTML = '<div class="flex items-center justify-between gap-md"><div class="flex items-center gap-sm flex-wrap"><span class="font-body text-body-md font-medium text-on-surface tabular-nums">1x ' + product + ' · Rs. ' + price.toLocaleString('en-IN') + '</span><span class="font-mono text-mono-xs text-muted tabular-nums">' + orderId + '</span></div><span class="inline-flex items-center gap-xs font-label text-label-sm text-danger shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-danger"></span><span>Cancelled</span></span></div><p class="font-body text-body-sm text-danger">Payment declined by bank — stock restored to ' + stock + '</p><div class="flex items-center flex-wrap gap-xs font-mono text-mono-xs text-neutral"><span class="px-1.5 py-0.5 border border-hairline rounded-xs bg-surface">PENDING</span><span class="text-muted">→</span><span class="px-1.5 py-0.5 border border-hairline rounded-xs bg-surface">DEDUCTED</span><span class="text-muted">→</span><span class="px-1.5 py-0.5 border border-hairline rounded-xs bg-danger-subtle text-danger">FAILED</span><span class="text-muted">→</span><span class="px-1.5 py-0.5 border border-hairline rounded-xs bg-surface">RESTORED</span><span class="text-muted">→</span><span class="px-1.5 py-0.5 border border-hairline rounded-xs bg-danger-subtle text-danger">CANCELLED</span></div>';
+        ordersList.prepend(failRow);
+      } else {
+        updateTelemetry(200, 'REPLAY', traceId);
+        showToast('warning', 'Idempotent replay for key "' + key + '" — no duplicate order created');
+      }
+    }
+
+    function refreshCache() {
+      updateTelemetry(200, 'MISS', randomTrace());
+      showToast('warning', 'Redis product cache invalidated — next read will hydrate from MongoDB');
+    }
+
+    function refreshHealth() {
+      var latencies = document.querySelectorAll('.health-latency');
+      latencies.forEach(function(el) {
+        el.textContent = (8 + Math.floor(Math.random() * 9)) + 'ms';
+      });
+    }
+
+    function copyTrace() {
+      var traceText = document.getElementById('telemetry-trace').textContent.replace('Trace: ', '');
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(traceText).catch(function() {});
+      }
+      showToast('success', 'Copied trace ID ' + traceText + ' to clipboard');
+    }
+
+    function switchNotifTab(tab) {
+      var sentTab = document.getElementById('tab-sent');
+      var dlqTab = document.getElementById('tab-dlq');
+      var sentPanel = document.getElementById('panel-sent');
+      var dlqPanel = document.getElementById('panel-dlq');
+
+      if (tab === 'sent') {
+        sentTab.setAttribute('aria-selected', 'true');
+        sentTab.setAttribute('tabindex', '0');
+        sentTab.classList.add('border-primary', 'text-on-surface');
+        sentTab.classList.remove('border-transparent', 'text-muted');
+
+        dlqTab.setAttribute('aria-selected', 'false');
+        dlqTab.setAttribute('tabindex', '-1');
+        dlqTab.classList.remove('border-primary', 'text-on-surface');
+        dlqTab.classList.add('border-transparent', 'text-muted');
+
+        sentPanel.classList.remove('hidden');
+        dlqPanel.classList.add('hidden');
+      } else {
+        dlqTab.setAttribute('aria-selected', 'true');
+        dlqTab.setAttribute('tabindex', '0');
+        dlqTab.classList.add('border-primary', 'text-on-surface');
+        dlqTab.classList.remove('border-transparent', 'text-muted');
+
+        sentTab.setAttribute('aria-selected', 'false');
+        sentTab.setAttribute('tabindex', '-1');
+        sentTab.classList.remove('border-primary', 'text-on-surface');
+        sentTab.classList.add('border-transparent', 'text-muted');
+
+        dlqPanel.classList.remove('hidden');
+        sentPanel.classList.add('hidden');
+      }
+    }
+
+    function retryDlqItem(btn) {
+      btn.textContent = 'Requeued';
+      btn.disabled = true;
+      btn.classList.add('opacity-50');
+      showToast('success', 'Dead letter message requeued to RabbitMQ notification exchange');
+    }
+
+    function refreshNotifications() {
+      showToast('success', 'Notification queue synced with notification-svc');
+    }
+
+    function openAddProductModal() {
+      var modal = document.getElementById('add-product-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAddProductModal() {
+      var modal = document.getElementById('add-product-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function submitNewProduct(e) {
+      e.preventDefault();
+      var name = document.getElementById('new-prod-name').value.trim();
+      var cat = document.getElementById('new-prod-cat').value.trim().toUpperCase();
+      var price = Number(document.getElementById('new-prod-price').value);
+      if (!name) return;
+      closeAddProductModal();
+      showToast('success', 'Product "' + name + '" (' + cat + ', Rs. ' + price.toLocaleString('en-IN') + ') added to catalog');
+    }
+  </script>
+
+
+
+</body></html>

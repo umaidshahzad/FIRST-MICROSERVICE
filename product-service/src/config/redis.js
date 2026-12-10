@@ -3,6 +3,8 @@ const IORedis = require('ioredis');
 const redis = new IORedis(process.env.REDIS_URL, {
   maxRetriesPerRequest: 1,
   connectTimeout: 3000,
+  commandTimeout: 2500,
+  enableOfflineQueue: false,
 });
 
 redis.on('connect', () => {

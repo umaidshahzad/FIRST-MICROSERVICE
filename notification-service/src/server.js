@@ -4,11 +4,26 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 const Notification = require('./models/Notification');
 const { startNotificationWorker, dlqQueue } = require('./worker');
+const { randomUUID } = require('crypto');
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
+
+app.use((req, res, next) => {
+  const correlationId = req.headers['x-correlation-id'] || randomUUID();
+  req.correlationId = correlationId;
+  res.setHeader('X-Correlation-Id', correlationId);
+
+  const start = Date.now();
+  res.on('finish', () => {
+    console.log(
+      `[${correlationId.slice(0, 8)}] notification-service ${req.method} ${req.originalUrl} -> ${res.statusCode} (${Date.now() - start}ms)`
+    );
+  });
+  next();
+});
 
 app.get('/health', (req, res) => {
   res.json({ service: 'notification-service', status: 'UP' });
@@ -39,7 +54,9 @@ mongoose
   .then(() => {
     console.log('notification-service connected to notification_db');
     startNotificationWorker();
-    app.listen(PORT, () => console.log(`notification-service running on port ${PORT}`));
+    const server = app.listen(PORT, () => console.log(`notification-service running on port ${PORT}`));
+    server.keepAliveTimeout = 65000;
+    server.headersTimeout = 66000;
   })
   .catch((err) => {
     console.error('notification-service DB connection failed:', err.message);

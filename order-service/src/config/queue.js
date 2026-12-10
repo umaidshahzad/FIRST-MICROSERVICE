@@ -2,7 +2,10 @@ const { Queue } = require('bullmq');
 const IORedis = require('ioredis');
 
 const connection = new IORedis(process.env.REDIS_URL, {
-  maxRetriesPerRequest: null,
+  maxRetriesPerRequest: 1,
+  connectTimeout: 3000,
+  commandTimeout: 2500,
+  enableOfflineQueue: false,
 });
 
 connection.on('connect', () => console.log('order-service connected to Redis'));

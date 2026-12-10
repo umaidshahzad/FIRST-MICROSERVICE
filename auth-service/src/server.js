@@ -3,11 +3,26 @@ const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const authRoutes = require('./routes/authRoutes');
+const { randomUUID } = require('crypto');
+
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
+app.use((req, res, next) => {
+  const correlationId = req.headers['x-correlation-id'] || randomUUID();
+  req.correlationId = correlationId;
+  res.setHeader('X-Correlation-Id', correlationId);
+
+  const start = Date.now();
+  res.on('finish', () => {
+    console.log(
+      `[${correlationId.slice(0, 8)}] auth-service ${req.method} ${req.originalUrl} -> ${res.statusCode} (${Date.now() - start}ms)`
+    );
+  });
+  next();
+});
 
 // Pulse check endpoint
 app.get('/health', (req, res) => {
@@ -28,7 +43,9 @@ mongoose
   .connect(process.env.MONGO_URI)
   .then(() => {
     console.log('auth-service connected to auth_db');
-    app.listen(PORT, () => console.log(`auth-service running on port ${PORT}`));
+    const server = app.listen(PORT, () => console.log(`auth-service running on port ${PORT}`));
+    server.keepAliveTimeout = 65000;
+    server.headersTimeout = 66000;
   })
   .catch((err) => {
     console.error('auth-service DB connection failed:', err.message);

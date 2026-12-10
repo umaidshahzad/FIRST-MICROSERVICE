@@ -25,16 +25,19 @@ router.post('/', async (req, res) => {
   res.status(201).json(product);
 });
 
-// GET /api/products (Read -> Cache-Aside)
+// GET /api/products (Read -> Cache-Aside; pass ?fresh=true to bypass stale cache)
 router.get('/', async (req, res) => {
   const start = Date.now();
+  const bypassCache = req.query.fresh === 'true';
 
-  // 1. Check Redis first
-  const cachedProducts = await getCache(ALL_PRODUCTS_KEY);
-  if (cachedProducts) {
-    console.log(`[Cache HIT]  GET /api/products (${Date.now() - start} ms)`);
-    res.set('X-Cache', 'HIT');
-    return res.json(cachedProducts);
+  // 1. Check Redis first (unless fresh read requested)
+  if (!bypassCache) {
+    const cachedProducts = await getCache(ALL_PRODUCTS_KEY);
+    if (cachedProducts) {
+      console.log(`[Cache HIT]  GET /api/products (${Date.now() - start} ms)`);
+      res.set('X-Cache', 'HIT');
+      return res.json(cachedProducts);
+    }
   }
 
   // 2. Cache MISS -> Fetch from MongoDB Atlas
@@ -75,29 +78,57 @@ router.get('/:id', async (req, res) => {
   res.json(product);
 });
 
-// PATCH /api/products/:id/deduct-stock (Write -> Invalidate BOTH list & item cache)
+// PATCH /api/products/:id/deduct-stock (Write -> Idempotent by orderId + Invalidate cache)
 router.patch('/:id/deduct-stock', async (req, res) => {
+  let clientDisconnected = false;
+  res.on('close', () => {
+    if (!res.writableFinished) {
+      clientDisconnected = true;
+    }
+  });
+
   const testDelay = Number(req.headers['x-test-delay']);
   if (testDelay > 0) {
     console.log(`[product-service] Simulating slow response (${testDelay}ms)...`);
     await new Promise((resolve) => setTimeout(resolve, testDelay));
   }
-  const { quantity } = req.body;
 
-  if (!quantity || quantity < 1) {
+  if (clientDisconnected) {
+    console.log('[product-service] Client disconnected before stock deduction — aborting');
+    return;
+  }
+
+  const { quantity, orderId } = req.body;
+  const qty = Number(quantity);
+
+  if (!Number.isInteger(qty) || qty < 1) {
     return res.status(400).json({ message: 'Quantity must be at least 1' });
   }
 
-  const product = await Product.findOneAndUpdate(
-    { _id: req.params.id, stock: { $gte: quantity } },
-    { $inc: { stock: -quantity } },
-    { returnDocument: 'after' }
-  );
+  const filter = orderId
+    ? { _id: req.params.id, stock: { $gte: qty }, deductedOrderIds: { $ne: orderId } }
+    : { _id: req.params.id, stock: { $gte: qty } };
+
+  const update = orderId
+    ? { $inc: { stock: -qty }, $addToSet: { deductedOrderIds: orderId } }
+    : { $inc: { stock: -qty } };
+
+  const product = await Product.findOneAndUpdate(filter, update, { returnDocument: 'after' });
 
   if (!product) {
     const exists = await Product.findById(req.params.id);
     if (!exists) {
       return res.status(404).json({ message: 'Product not found' });
+    }
+    if (orderId && exists.deductedOrderIds?.includes(orderId)) {
+      console.log(`[product-service] Stock already deducted for Order ${orderId} (Idempotent skip)`);
+      return res.json({
+        productId: exists._id,
+        name: exists.name,
+        price: exists.price,
+        remainingStock: exists.stock,
+        alreadyDeducted: true,
+      });
     }
     return res.status(400).json({
       message: `Not enough stock. Only ${exists.stock} left.`,
@@ -118,17 +149,22 @@ router.patch('/:id/deduct-stock', async (req, res) => {
 
 // PATCH /api/products/:id/restore-stock (Saga Compensating Transaction - Idempotent)
 router.patch('/:id/restore-stock', async (req, res) => {
-  const { quantity, orderId } = req.body;
+  const { quantity, orderId, onlyIfDeducted = false } = req.body;
+  const qty = Number(quantity);
 
-  if (!quantity || quantity < 1 || !orderId) {
-    return res.status(400).json({ message: 'quantity and orderId are required' });
+  if (!Number.isInteger(qty) || qty < 1 || !orderId) {
+    return res.status(400).json({ message: 'valid numeric quantity and orderId are required' });
   }
 
   // Atomic & idempotent: ONLY add stock back if this orderId hasn't been restored yet
+  const filter = onlyIfDeducted
+    ? { _id: req.params.id, deductedOrderIds: orderId, restoredOrderIds: { $ne: orderId } }
+    : { _id: req.params.id, restoredOrderIds: { $ne: orderId } };
+
   const product = await Product.findOneAndUpdate(
-    { _id: req.params.id, restoredOrderIds: { $ne: orderId } },
+    filter,
     {
-      $inc: { stock: quantity },
+      $inc: { stock: qty },
       $addToSet: { restoredOrderIds: orderId },
     },
     { returnDocument: 'after' }
@@ -138,6 +174,14 @@ router.patch('/:id/restore-stock', async (req, res) => {
     const exists = await Product.findById(req.params.id);
     if (!exists) {
       return res.status(404).json({ message: 'Product not found' });
+    }
+    if (onlyIfDeducted && !exists.deductedOrderIds?.includes(orderId)) {
+      return res.json({
+        productId: exists._id,
+        stock: exists.stock,
+        restored: false,
+        reason: 'Order never deducted stock',
+      });
     }
     // Already restored earlier -> return 200 OK without adding stock twice!
     console.log(`[Saga Compensation] Stock already restored for Order ${orderId} (Idempotent skip)`);
@@ -151,7 +195,7 @@ router.patch('/:id/restore-stock', async (req, res) => {
   // Clear stale Redis cache so shoppers immediately see the restored stock
   await deleteCache(ALL_PRODUCTS_KEY, productKey(req.params.id));
   console.log(
-    `[Saga Compensation] Restored +${quantity} stock for "${product.name}" (Order ${orderId}). Stock is now ${product.stock}`
+    `[Saga Compensation] Restored +${qty} stock for "${product.name}" (Order ${orderId}). Stock is now ${product.stock}`
   );
 
   res.json({

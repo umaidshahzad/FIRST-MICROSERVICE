@@ -4,16 +4,18 @@ const orderSchema = new mongoose.Schema(
   {
     userId: { type: String, required: true },
     productId: { type: String, required: true },
-    productName: { type: String, required: true },
+    productName: { type: String, default: 'Pending' },
     quantity: { type: Number, required: true, min: 1 },
-    unitPrice: { type: Number, required: true },
-    totalPrice: { type: Number, required: true },
+    unitPrice: { type: Number, default: 0 },
+    totalPrice: { type: Number, default: 0 },
     status: {
       type: String,
       enum: ['PENDING', 'CONFIRMED', 'CANCELLED'],
-      default: 'CONFIRMED',
+      default: 'PENDING',
     },
-    idempotencyKey: {//use sparse when field is optional like idemptonency in this case 
+    failureReason: { type: String, default: null },
+    sagaSteps: { type: [String], default: [] },
+    idempotencyKey: {
       type: String,
       unique: true,
       sparse: true,
