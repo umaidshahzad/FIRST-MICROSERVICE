@@ -612,6 +612,43 @@
   font-size: 12px;
 }
 
+.search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .search-wrap {
+    width: 320px;
+  }
+}
+
+.search-icon {
+  position: absolute;
+  left: 10px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.search-input {
+  width: 100%;
+  padding: 6px 32px 6px 32px;
+}
+
+.search-clear {
+  position: absolute;
+  right: 6px;
+}
+
+.search-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
 /* Auth Card (when logged out) */
 .auth-card {
   background: var(--surface);

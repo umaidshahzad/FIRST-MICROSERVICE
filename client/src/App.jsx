@@ -68,8 +68,9 @@ export default function App() {
     stock: '15',
   });
 
-  // Idempotency key & action lock
+  // Idempotency key, search & action lock
   const [demoIdempotencyKey, setDemoIdempotencyKey] = useState('ui-demo-key-1');
+  const [searchQuery, setSearchQuery] = useState('');
   const [busy, setBusy] = useState(false);
 
   const captureTrace = useCallback((action, resOrErr) => {
@@ -292,6 +293,15 @@ export default function App() {
         { service: 'order-service', status: '...', latencyMs: null },
         { service: 'notification-service', status: '...', latencyMs: null },
       ];
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredProducts = normalizedQuery
+    ? products.filter(
+        (p) =>
+          p.name?.toLowerCase().includes(normalizedQuery) ||
+          p.category?.toLowerCase().includes(normalizedQuery)
+      )
+    : products;
 
   return (
     <div className="app-shell">
@@ -533,34 +543,79 @@ export default function App() {
         {/* 3. MAIN WORKSPACE */}
         <main className="workspace">
           <div className="workspace-inner">
+            {banner && (
+              <div className={`status-toast ${banner.type}`} role="status">
+                <div className="toast-left">
+                  <span
+                    className={`dot ${
+                      banner.type === 'success'
+                        ? 'dot-success'
+                        : banner.type === 'warning'
+                          ? 'dot-warning'
+                          : 'dot-danger'
+                    }`}
+                  />
+                  <p className="toast-msg">{banner.text}</p>
+                </div>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => setBanner(null)}
+                  aria-label="Dismiss notification"
+                >
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                    <path d="M4 4l8 8M12 4l-8 8" />
+                  </svg>
+                </button>
+              </div>
+            )}
+
             {/* Toolbar Row */}
             <div className="toolbar-row">
-              {banner && (
-                <div className={`status-toast ${banner.type}`} role="status">
-                  <div className="toast-left">
-                    <span
-                      className={`dot ${
-                        banner.type === 'success'
-                          ? 'dot-success'
-                          : banner.type === 'warning'
-                            ? 'dot-warning'
-                            : 'dot-danger'
-                      }`}
-                    />
-                    <p className="toast-msg">{banner.text}</p>
-                  </div>
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    onClick={() => setBanner(null)}
-                    aria-label="Dismiss notification"
+              <div className="key-control">
+                <div className="search-wrap">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="search-icon"
+                    aria-hidden="true"
                   >
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-                      <path d="M4 4l8 8M12 4l-8 8" />
-                    </svg>
-                  </button>
+                    <circle cx="7" cy="7" r="4.5" />
+                    <path d="M10.5 10.5L14 14" />
+                  </svg>
+                  <input
+                    type="search"
+                    aria-label="Search products"
+                    className="input-field search-input"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search products by name or category..."
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      className="icon-btn search-clear"
+                      onClick={() => setSearchQuery('')}
+                      aria-label="Clear search"
+                    >
+                      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                        <path d="M4 4l8 8M12 4l-8 8" />
+                      </svg>
+                    </button>
+                  )}
                 </div>
-              )}
+                {normalizedQuery && (
+                  <span className="search-count tabular">
+                    {filteredProducts.length}/{products.length}
+                  </span>
+                )}
+              </div>
 
               <div className="toolbar-controls">
                 <div className="key-control">
@@ -655,9 +710,22 @@ export default function App() {
                 <div className="empty-state">
                   No products found yet. Sign in and click <strong>Add Product</strong> to create one.
                 </div>
+              ) : filteredProducts.length === 0 ? (
+                <div className="empty-state">
+                  <p style={{ margin: '0 0 12px' }}>
+                    No products match <strong>&quot;{searchQuery.trim()}&quot;</strong>.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn-secondary btn-compact"
+                    onClick={() => setSearchQuery('')}
+                  >
+                    Clear search
+                  </button>
+                </div>
               ) : (
                 <div className="product-grid">
-                  {products.map((p) => {
+                  {filteredProducts.map((p) => {
                     const stockDot =
                       p.stock === 0 ? 'dot-danger' : p.stock <= 4 ? 'dot-warning' : 'dot-success';
                     return (
